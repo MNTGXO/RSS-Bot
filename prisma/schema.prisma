@@ -1,0 +1,43 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-node"
+}
+
+model User {
+  id            String         @id @default(uuid())
+  platformId    String         @unique // e.g., Telegram chat ID or Discord User ID
+  subscriptions Subscription[]
+  createdAt     DateTime       @default(now())
+}
+
+model Feed {
+  id          String   @id @default(uuid())
+  url         String   @unique
+  etag        String?
+  lastModified String?
+  createdAt   DateTime @default(now())
+}
+
+model Article {
+  id          String   @id @default(uuid())
+  guid        String   @unique
+  title       String
+  link        String
+  tags        String[] // Array of categories/tags extracted from the feed
+  createdAt   DateTime @default(now())
+}
+
+model Subscription {
+  id        String   @id @default(uuid())
+  userId    String
+  tag       String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, tag])
+  @@index([tag]) // High-performance lookup when new articles match tags
+}
